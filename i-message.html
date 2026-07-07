@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>아이메시지 마음 연습</title>
+    <style>
+        :root {
+            --point-color: #4A90E2;
+            --guide-bg: #E3F2FD;
+            --bg-color: #F8F9FA;
+        }
+        body { 
+            font-family: 'Nanum Gothic', sans-serif; background-color: var(--bg-color); 
+            margin: 0; padding: 0; display: flex; flex-direction: column; height: 100vh;
+        }
+        /* 헤더 */
+        #header { background: var(--point-color); color: white; padding: 12px; text-align: center; font-weight: bold; }
+
+        /* 가이드라인 영역 (항상 보임) */
+        #guide-area {
+            background: var(--guide-bg); padding: 10px; margin: 10px;
+            border-radius: 12px; border: 2px dashed var(--point-color);
+            font-size: 0.85rem; line-height: 1.5;
+        }
+        .step { display: block; margin-bottom: 2px; }
+        .step b { color: #d32f2f; }
+
+        /* 상황 안내 */
+        #scenario-box {
+            background: #FFF; margin: 0 10px 10px 10px; padding: 12px;
+            border-radius: 12px; box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            font-size: 0.9rem; border-left: 5px solid #FFD93D;
+        }
+
+        /* 채팅 영역 */
+        #chat-window { flex: 1; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 10px; }
+        .msg { max-width: 80%; padding: 10px 14px; border-radius: 18px; font-size: 0.95rem; }
+        .ai { align-self: flex-start; background: white; border: 1px solid #ddd; }
+        .user { align-self: flex-end; background: #FFD93D; font-weight: 500; }
+
+        /* 힌트 버튼 (단어 클릭 시 자동 입력) */
+        #hint-bar { 
+            padding: 5px 10px; display: flex; gap: 5px; overflow-x: auto; 
+            white-space: nowrap; background: #eee;
+        }
+        .hint-chip { 
+            background: white; border: 1px solid #ccc; padding: 4px 10px; 
+            border-radius: 15px; font-size: 0.8rem; cursor: pointer;
+        }
+
+        /* 입력창 */
+        #input-container { 
+            background: white; padding: 10px; display: flex; gap: 8px;
+            border-top: 1px solid #ddd; padding-bottom: 25px;
+        }
+        #user-input { flex: 1; border: 1px solid #ccc; border-radius: 20px; padding: 10px 15px; outline: none; }
+        #send-btn { background: var(--point-color); color: white; border: none; width: 50px; border-radius: 20px; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div id="header">따뜻한 말하기 연습장 💬</div>
+
+<!-- [가이드라인] 학생들이 보고 따라하는 곳 -->
+<div id="guide-area">
+    <strong>💡 이렇게 말해보자! (I-Message)</strong><br>
+    <span class="step">1️⃣ <b>상황:</b> "네가 ~했을 때"</span>
+    <span class="step">2️⃣ <b>감정:</b> "나는 ~한 기분이 들었어"</span>
+    <span class="step">3️⃣ <b>이유:</b> "왜냐하면 ~했기 때문이야"</span>
+    <span class="step">4️⃣ <b>바람:</b> "다음엔 ~해줬으면 좋겠어"</span>
+</div>
+
+<div id="scenario-box">
+    <b>🚩 오늘의 상황:</b> <span id="scenario-text">로딩 중...</span>
+</div>
+
+<div id="chat-window"></div>
+
+<!-- 힌트 단어장 -->
+<div id="hint-bar">
+    <div class="hint-chip" onclick="addHint('네가 ')">네가...</div>
+    <div class="hint-chip" onclick="addHint('속상했어')">속상했어 😥</div>
+    <div class="hint-chip" onclick="addHint('당황스러웠어')">당황했어 😲</div>
+    <div class="hint-chip" onclick="addHint('왜냐하면 ')">왜냐하면...</div>
+    <div class="hint-chip" onclick="addHint('좋겠어')">좋겠어 🙏</div>
+</div>
+
+<div id="input-container">
+    <input type="text" id="user-input" placeholder="위 가이드를 보고 적어봐!">
+    <button id="send-btn" onclick="sendMessage()">전송</button>
+</div>
+
+<script>
+    const scenarios = [
+        { title: "내 비밀을 다른 애한테 말함", intro: "야! 아까 민수한테 네 비밀 말했는데 진짜 웃기더라! ㅋㅋ" },
+        { title: "지우개를 허락 없이 가져감", intro: "어? 네 지우개 내가 좀 썼다! 잘 지워지네?" },
+        { title: "내 그림을 보고 못 그렸다고 놀림", intro: "이게 뭐야? 그림 진짜 못 그린다! 낄낄" },
+        { title: "급식 줄에서 내 앞에 새치기함", intro: "나 배고파서 먼저 좀 설게! 미안~" }
+    ];
+
+    let current = scenarios[Math.floor(Math.random() * scenarios.length)];
+    const win = document.getElementById('chat-window');
+
+    window.onload = () => {
+        document.getElementById('scenario-text').innerText = current.title;
+        setTimeout(() => addMsg('ai', current.intro), 500);
+    };
+
+    function addMsg(type, text) {
+        const div = document.createElement('div');
+        div.className = `msg ${type}`;
+        div.innerText = text;
+        win.appendChild(div);
+        win.scrollTop = win.scrollHeight;
+    }
+
+    function addHint(word) {
+        document.getElementById('user-input').value += word;
+        document.getElementById('user-input').focus();
+    }
+
+    function sendMessage() {
+        const input = document.getElementById('user-input');
+        const val = input.value.trim();
+        if(!val) return;
+
+        addMsg('user', val);
+        input.value = '';
+
+        setTimeout(() => {
+            const score = checkIMessage(val);
+            if(score >= 3) {
+                addMsg('ai', "우와... 네 말을 들으니까 내가 정말 잘못한 것 같아. 솔직하게 기분을 말해줘서 고마워. 미안해! 💖");
+            } else if(score >= 1) {
+                addMsg('ai', "아... 네 기분이 그랬구나. 근데 왜 그런 기분이 들었는지, 내가 어떻게 하면 좋을지도 말해줄래? 🤔");
+            } else {
+                addMsg('ai', "뭐라고? 화난 거야? 근데 정확히 어떤 기분인지 가이드를 보고 다시 말해줘! 😥");
+            }
+        }, 1000);
+    }
+
+    function checkIMessage(text) {
+        let s = 0;
+        if(text.match(/때|해서/)) s++;
+        if(text.match(/기분|속상|당황|화나|슬퍼|놀랐/)) s++;
+        if(text.match(/왜냐하면|때문/)) s++;
+        if(text.match(/좋겠어|해줘|부탁해/)) s++;
+        return s;
+    }
+</script>
+
+</body>
+</html>
